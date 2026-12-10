@@ -1,0 +1,73 @@
+﻿services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-retailnova}
+      POSTGRES_USER: ${POSTGRES_USER:-retailnova}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-retailnova_dev_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-retailnova} -d ${POSTGRES_DB:-retailnova}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "${AI_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-retailnova}
+      POSTGRES_USER: ${POSTGRES_USER:-retailnova}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-retailnova_dev_pass}
+      POSTGRES_PORT: 5432
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-retailnova-dev-secret-change-in-prod-32chars-minimum-2026}
+      AI_SERVICE_URL: http://ai-service:8001
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-retailnova}
+      SPRING_DATA_REDIS_HOST: redis
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080/api/v1
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

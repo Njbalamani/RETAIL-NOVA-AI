@@ -1,0 +1,18 @@
+﻿# RetailNova AI
+node_modules/
+dist/
+.env
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.ai-service-venv/
+backend/target/
+*.iml
+.DS_Store
+
+frontend/.env
+.env
+.env.*
+!.env.example
+

@@ -1,0 +1,22 @@
+﻿spring:
+  datasource:
+    url: jdbc:h2:mem:retailnovatest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+app:
+  jwt:
+    secret: test-secret-key-for-retailnova-tests-1234567890
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173
+  ai:
+    base-url: http://localhost:8001
